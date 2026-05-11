@@ -1,0 +1,18 @@
+# Schemas live inside the shared catalog `abfrl_analytics`.
+# The catalog itself is provisioned by the platform team (or one-time outside DAB)
+# because it requires a managed location and is shared across envs.
+#
+# DAB owns the per-env schemas: views_{env} and metric_views_{env}.
+# `gold` is shared and is intentionally NOT managed here — owned by upstream ETL.
+
+resources:
+  schemas:
+    views_schema:
+      catalog_name: ${var.catalog}
+      name: ${var.views_schema}
+      comment: "Reusable views over the gold layer (env: ${bundle.target})"
+
+    metric_views_schema:
+      catalog_name: ${var.catalog}
+      name: ${var.metric_views_schema}
+      comment: "Metric views consumed by Genie and BI (env: ${bundle.target})"

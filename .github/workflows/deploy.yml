@@ -1,0 +1,70 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Bundle target"
+        required: true
+        default: "prod"
+        type: choice
+        options: [dev, prod]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target || 'prod' }}
+    env:
+      TARGET: ${{ inputs.target || 'prod' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Databricks CLI
+        run: curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+
+      - name: Configure auth
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
+          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+        run: |
+          echo "[default]" > ~/.databrickscfg
+          echo "host = $DATABRICKS_HOST" >> ~/.databrickscfg
+          echo "client_id = $DATABRICKS_CLIENT_ID" >> ~/.databrickscfg
+          echo "client_secret = $DATABRICKS_CLIENT_SECRET" >> ~/.databrickscfg
+
+      - name: Deploy bundle
+        run: databricks bundle deploy --target $TARGET
+
+      - name: Apply views & metric views
+        run: databricks bundle run abfrl_apply_layers --target $TARGET
+
+      - name: Deploy Genie space
+        env:
+          WAREHOUSE_ID: ${{ secrets.WAREHOUSE_ID }}
+          PARENT_PATH: ${{ vars.GENIE_PARENT_PATH }}
+          VIEWS_SCHEMA: ${{ vars.VIEWS_SCHEMA }}
+          MV_SCHEMA: ${{ vars.METRIC_VIEWS_SCHEMA }}
+          TITLE_SUFFIX: ${{ vars.GENIE_TITLE_SUFFIX }}
+        run: |
+          python3 genie/deploy_genie.py \
+            --profile default \
+            --space-file genie/spaces/sales_inventory.json \
+            --target "$TARGET" \
+            --warehouse-id "$WAREHOUSE_ID" \
+            --parent-path "$PARENT_PATH" \
+            --views-schema "$VIEWS_SCHEMA" \
+            --metric-views-schema "$MV_SCHEMA" \
+            --title-suffix "$TITLE_SUFFIX"
+
+      - name: Commit genie state file if changed
+        run: |
+          if [ -n "$(git status --porcelain genie/state.${TARGET}.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add genie/state.${TARGET}.json
+            git commit -m "ci: record genie state for ${TARGET}"
+            git push
+          fi

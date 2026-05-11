@@ -1,0 +1,46 @@
+bundle:
+  name: abfrl-analytics
+
+variables:
+  catalog:
+    description: Shared UC catalog (same in dev and prod)
+    default: abfrl_analytics
+  views_schema:
+    description: Schema for views (split per env)
+  metric_views_schema:
+    description: Schema for metric views (split per env)
+  warehouse_id:
+    description: SQL warehouse used for view / metric-view DDL and dashboard
+  genie_space_name:
+    description: Display name suffix for the genie space per env
+  genie_parent_path:
+    description: Workspace folder where the genie space lives (per env)
+
+include:
+  - resources/*.yml
+
+targets:
+  dev:
+    workspace:
+      host: https://dbc-92df50a0-d264.cloud.databricks.com
+    variables:
+      views_schema: views_dev
+      metric_views_schema: metric_views_dev
+      warehouse_id: 316061a703241b54
+      genie_space_name: "ABFRL — Sales & Inventory [DEV]"
+      genie_parent_path: /Users/kavya.parashar@databricks.com
+    mode: development
+
+  prod:
+    workspace:
+      host: https://dbc-c239765c-77be.cloud.databricks.com
+      root_path: /Workspace/Users/kavya.parashar@databricks.com/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      views_schema: views_prod
+      metric_views_schema: metric_views_prod
+      warehouse_id: 0fc83c45b7042fc6
+      genie_space_name: "ABFRL — Sales & Inventory"
+      genie_parent_path: /Users/kavya.parashar@databricks.com
+    mode: production
+    # run_as:
+    #   service_principal_name: <sp-id>

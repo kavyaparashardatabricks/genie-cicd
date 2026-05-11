@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Databricks CLI
+        run: curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+
+      - name: Validate dev bundle
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_DEV_HOST }}
+          DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_DEV_CLIENT_ID }}
+          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_DEV_CLIENT_SECRET }}
+        run: databricks bundle validate --target dev
+
+      - name: Validate prod bundle
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_PROD_HOST }}
+          DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_PROD_CLIENT_ID }}
+          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_PROD_CLIENT_SECRET }}
+        run: databricks bundle validate --target prod
+
+      - name: Validate genie space JSON
+        run: |
+          python3 -c "
+          import json, sys
+          for f in ['genie/spaces/sales_inventory.json']:
+              data = json.loads(open(f).read())
+              assert '_meta' in data and 'serialized_space' in data
+              spec = data['serialized_space']
+              assert spec.get('version') == 2
+              tables = spec.get('data_sources', {}).get('tables', [])
+              ids = [t['identifier'] for t in tables]
+              assert ids == sorted(ids), f'tables not sorted: {f}'
+              print(f'{f}: OK ({len(tables)} tables)')
+          "

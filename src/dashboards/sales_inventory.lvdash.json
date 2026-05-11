@@ -1,0 +1,783 @@
+{
+  "datasets": [
+    {
+      "name": "ds_kpis",
+      "displayName": "KPIs FY25-26",
+      "queryLines": [
+        "SELECT\n",
+        "  MEASURE(`Net Sales`) AS net_sales,\n",
+        "  MEASURE(`Units Sold`) AS units_sold,\n",
+        "  MEASURE(`ASP`) AS asp,\n",
+        "  MEASURE(`Discount %`) AS discount_pct,\n",
+        "  MEASURE(`Gross Margin %`) AS gross_margin_pct\n",
+        "FROM abfrl_analytics.metric_views_dev.mv_sales\n",
+        "WHERE `Fiscal Year` = 'FY25-26'"
+      ]
+    },
+    {
+      "name": "ds_brand_perf",
+      "displayName": "Brand performance FY25-26",
+      "queryLines": [
+        "SELECT `Brand`,\n",
+        "       MEASURE(`Net Sales`) AS net_sales,\n",
+        "       MEASURE(`Units Sold`) AS units,\n",
+        "       MEASURE(`Gross Margin %`) AS gm_pct\n",
+        "FROM abfrl_analytics.metric_views_dev.mv_sales\n",
+        "WHERE `Fiscal Year` = 'FY25-26'\n",
+        "GROUP BY `Brand`\n",
+        "ORDER BY net_sales DESC"
+      ]
+    },
+    {
+      "name": "ds_sales_trend",
+      "displayName": "Daily net sales trend",
+      "queryLines": [
+        "SELECT `Date` AS date_key,\n",
+        "       `Fiscal Year`,\n",
+        "       MEASURE(`Net Sales`) AS net_sales\n",
+        "FROM abfrl_analytics.metric_views_dev.mv_sales\n",
+        "GROUP BY `Date`, `Fiscal Year`\n",
+        "ORDER BY date_key"
+      ]
+    },
+    {
+      "name": "ds_top_stores",
+      "displayName": "Top stores FY25-26",
+      "queryLines": [
+        "SELECT `Store Name`,\n",
+        "       `Region`,\n",
+        "       `Store Format`,\n",
+        "       MEASURE(`Net Sales`) AS net_sales,\n",
+        "       MEASURE(`Transactions`) AS txns,\n",
+        "       MEASURE(`ASP`) AS asp\n",
+        "FROM abfrl_analytics.metric_views_dev.mv_sales\n",
+        "WHERE `Fiscal Year` = 'FY25-26'\n",
+        "GROUP BY `Store Name`, `Region`, `Store Format`\n",
+        "ORDER BY net_sales DESC\n",
+        "LIMIT 20"
+      ]
+    },
+    {
+      "name": "ds_stock_cover",
+      "displayName": "Stock cover by category",
+      "queryLines": [
+        "SELECT `Category`,\n",
+        "       `Brand`,\n",
+        "       MEASURE(`Avg Stock Cover Days`) AS avg_cover_days,\n",
+        "       MEASURE(`On Hand Value`) AS on_hand_value,\n",
+        "       MEASURE(`Stockout Risk Locations`) AS stockout_risk_count\n",
+        "FROM abfrl_analytics.metric_views_dev.mv_inventory\n",
+        "GROUP BY `Category`, `Brand`\n",
+        "ORDER BY stockout_risk_count DESC"
+      ]
+    },
+    {
+      "name": "ds_stock_status",
+      "displayName": "Stock status mix",
+      "queryLines": [
+        "SELECT `Stock Status`,\n",
+        "       MEASURE(`SKU Locations`) AS sku_locations,\n",
+        "       MEASURE(`On Hand Value`) AS on_hand_value\n",
+        "FROM abfrl_analytics.metric_views_dev.mv_inventory\n",
+        "GROUP BY `Stock Status`"
+      ]
+    },
+    {
+      "name": "ds_stockout_risk_detail",
+      "displayName": "Stockout risk SKUs",
+      "queryLines": [
+        "SELECT s.store_name, s.brand, s.category, s.subcategory,\n",
+        "       s.on_hand_units, s.avg_daily_units_sold, s.stock_cover_days\n",
+        "FROM abfrl_analytics.views_dev.vw_inventory_snapshot s\n",
+        "WHERE s.stock_cover_days < 7\n",
+        "ORDER BY s.stock_cover_days ASC, s.avg_daily_units_sold DESC\n",
+        "LIMIT 100"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "page_sales",
+      "displayName": "Sales Pulse",
+      "layout": [
+        {
+          "widget": {
+            "name": "title_sales",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Sales Pulse \u2014 FY25-26\n",
+                "\n",
+                "Net sales, units, ASP, margin and discount across brand and store. Powered by `mv_sales` metric view."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_net_sales",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "net_sales",
+                      "expression": "`net_sales`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "net_sales",
+                  "displayName": "Net Sales (INR)",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "INR",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    },
+                    "abbreviation": "compact"
+                  }
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_units",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "units_sold",
+                      "expression": "`units_sold`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "units_sold",
+                  "displayName": "Units Sold",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact"
+                  }
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_asp",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "asp",
+                      "expression": "`asp`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "asp",
+                  "displayName": "ASP (INR)",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "INR",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_discount",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "discount_pct",
+                      "expression": "`discount_pct`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "discount_pct",
+                  "displayName": "Discount %",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_margin",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "gross_margin_pct",
+                      "expression": "`gross_margin_pct`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "gross_margin_pct",
+                  "displayName": "Gross Margin %",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 5,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_brand_perf",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_brand_perf",
+                  "fields": [
+                    {
+                      "name": "Brand",
+                      "expression": "`Brand`"
+                    },
+                    {
+                      "name": "net_sales",
+                      "expression": "`net_sales`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "net_sales",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Net Sales",
+                  "axis": {
+                    "title": "Net Sales (INR)"
+                  }
+                },
+                "y": {
+                  "fieldName": "Brand",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Brand"
+                }
+              },
+              "frame": {
+                "title": "Net sales by brand \u2014 FY25-26",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_sales_trend",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_sales_trend",
+                  "fields": [
+                    {
+                      "name": "date_key",
+                      "expression": "`date_key`"
+                    },
+                    {
+                      "name": "Fiscal Year",
+                      "expression": "`Fiscal Year`"
+                    },
+                    {
+                      "name": "net_sales",
+                      "expression": "`net_sales`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "date_key",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Date"
+                },
+                "y": {
+                  "fieldName": "net_sales",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Net Sales",
+                  "axis": {
+                    "title": "Net Sales (INR)"
+                  }
+                },
+                "color": {
+                  "fieldName": "Fiscal Year",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Fiscal Year"
+                }
+              },
+              "frame": {
+                "title": "Daily net sales trend (FY25-26 vs FY24-25)",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 14,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "table_top_stores",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_top_stores",
+                  "fields": [
+                    {
+                      "name": "Store Name",
+                      "expression": "`Store Name`"
+                    },
+                    {
+                      "name": "Region",
+                      "expression": "`Region`"
+                    },
+                    {
+                      "name": "Store Format",
+                      "expression": "`Store Format`"
+                    },
+                    {
+                      "name": "net_sales",
+                      "expression": "`net_sales`"
+                    },
+                    {
+                      "name": "txns",
+                      "expression": "`txns`"
+                    },
+                    {
+                      "name": "asp",
+                      "expression": "`asp`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "Store Name",
+                    "displayName": "Store"
+                  },
+                  {
+                    "fieldName": "Region",
+                    "displayName": "Region"
+                  },
+                  {
+                    "fieldName": "Store Format",
+                    "displayName": "Format"
+                  },
+                  {
+                    "fieldName": "net_sales",
+                    "displayName": "Net Sales",
+                    "numberFormat": "0,0"
+                  },
+                  {
+                    "fieldName": "txns",
+                    "displayName": "Transactions",
+                    "numberFormat": "0,0"
+                  },
+                  {
+                    "fieldName": "asp",
+                    "displayName": "ASP",
+                    "numberFormat": "0"
+                  }
+                ]
+              },
+              "frame": {
+                "title": "Top 20 stores \u2014 FY25-26",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 20,
+            "width": 6,
+            "height": 8
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    },
+    {
+      "name": "page_inventory",
+      "displayName": "Inventory Health",
+      "layout": [
+        {
+          "widget": {
+            "name": "title_inv",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Inventory Health\n",
+                "\n",
+                "Latest snapshot per store \u00d7 SKU. Stock cover days, sell-through, and stockout risk. Powered by `mv_inventory` metric view."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_stock_status",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_stock_status",
+                  "fields": [
+                    {
+                      "name": "Stock Status",
+                      "expression": "`Stock Status`"
+                    },
+                    {
+                      "name": "sku_locations",
+                      "expression": "`sku_locations`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "sku_locations",
+                  "displayName": "SKU Locations"
+                },
+                "color": {
+                  "fieldName": "Stock Status",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Stock Status"
+                }
+              },
+              "frame": {
+                "title": "Stock status mix",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_cover_by_category",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_stock_cover",
+                  "fields": [
+                    {
+                      "name": "Category",
+                      "expression": "`Category`"
+                    },
+                    {
+                      "name": "Brand",
+                      "expression": "`Brand`"
+                    },
+                    {
+                      "name": "avg_cover_days",
+                      "expression": "`avg_cover_days`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "heatmap",
+              "encodings": {
+                "x": {
+                  "fieldName": "Category",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Category"
+                },
+                "y": {
+                  "fieldName": "Brand",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Brand"
+                },
+                "color": {
+                  "fieldName": "avg_cover_days",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Avg Cover Days"
+                }
+              },
+              "frame": {
+                "title": "Avg stock cover days \u2014 Brand \u00d7 Category",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "table_stockout_risk",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_stockout_risk_detail",
+                  "fields": [
+                    {
+                      "name": "store_name",
+                      "expression": "`store_name`"
+                    },
+                    {
+                      "name": "brand",
+                      "expression": "`brand`"
+                    },
+                    {
+                      "name": "category",
+                      "expression": "`category`"
+                    },
+                    {
+                      "name": "subcategory",
+                      "expression": "`subcategory`"
+                    },
+                    {
+                      "name": "on_hand_units",
+                      "expression": "`on_hand_units`"
+                    },
+                    {
+                      "name": "avg_daily_units_sold",
+                      "expression": "`avg_daily_units_sold`"
+                    },
+                    {
+                      "name": "stock_cover_days",
+                      "expression": "`stock_cover_days`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "store_name",
+                    "displayName": "Store"
+                  },
+                  {
+                    "fieldName": "brand",
+                    "displayName": "Brand"
+                  },
+                  {
+                    "fieldName": "category",
+                    "displayName": "Category"
+                  },
+                  {
+                    "fieldName": "subcategory",
+                    "displayName": "Subcategory"
+                  },
+                  {
+                    "fieldName": "on_hand_units",
+                    "displayName": "On Hand"
+                  },
+                  {
+                    "fieldName": "avg_daily_units_sold",
+                    "displayName": "Avg Daily Units",
+                    "numberFormat": "0.00"
+                  },
+                  {
+                    "fieldName": "stock_cover_days",
+                    "displayName": "Cover Days",
+                    "numberFormat": "0.0"
+                  }
+                ]
+              },
+              "frame": {
+                "title": "Stockout risk drill-down (cover < 7 days)",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 10
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    }
+  ]
+}

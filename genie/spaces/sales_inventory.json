@@ -1,0 +1,163 @@
+{
+  "_meta": {
+    "title": "ABFRL \u2014 Sales & Inventory",
+    "description": "Genie space for ABFRL sales and inventory analytics. Backed by metric views over the gold-layer + views pattern."
+  },
+  "serialized_space": {
+    "version": 2,
+    "config": {
+      "sample_questions": [
+        {
+          "id": "128803bc6d24429080c6e52ef95052f4",
+          "question": [
+            "Discount % comparison across regions for the festive period"
+          ]
+        },
+        {
+          "id": "13e0e48e9733424e82dcb00c4f3365b7",
+          "question": [
+            "Net sales last week by brand"
+          ]
+        },
+        {
+          "id": "1c6675b350e7483685a7aaffaf01dc0f",
+          "question": [
+            "Which stores have the most aged inventory?"
+          ]
+        },
+        {
+          "id": "72b0d982dc324472ac64102b457804a7",
+          "question": [
+            "ASP trend for Allen Solly over the last 6 weeks"
+          ]
+        },
+        {
+          "id": "90c0bb6b722245ada7aee3681a23a4f0",
+          "question": [
+            "Like-for-like growth by region for the last quarter"
+          ]
+        },
+        {
+          "id": "ab0148dd18f343119e0046e0d6340dd6",
+          "question": [
+            "Show me sell-through % by category and brand"
+          ]
+        },
+        {
+          "id": "db60bbc9dfa547aeb38ef6598199cd86",
+          "question": [
+            "Which categories have stockout risk?"
+          ]
+        },
+        {
+          "id": "e3073ec5d0d84286a85fd03b1e482624",
+          "question": [
+            "Top 10 stores by net sales this fiscal quarter"
+          ]
+        }
+      ]
+    },
+    "data_sources": {
+      "tables": [
+        {
+          "identifier": "{{catalog}}.{{metric_views_schema}}.mv_brand_perf"
+        },
+        {
+          "identifier": "{{catalog}}.{{metric_views_schema}}.mv_inventory"
+        },
+        {
+          "identifier": "{{catalog}}.{{metric_views_schema}}.mv_sales"
+        },
+        {
+          "identifier": "{{catalog}}.{{views_schema}}.vw_brand_daily"
+        },
+        {
+          "identifier": "{{catalog}}.{{views_schema}}.vw_inventory_snapshot"
+        },
+        {
+          "identifier": "{{catalog}}.{{views_schema}}.vw_sales_enriched"
+        }
+      ]
+    },
+    "instructions": {
+      "text_instructions": [
+        {
+          "id": "4d2e9a5f7dfb407cb55ef4a86db2e0b0",
+          "content": [
+            "This Genie space covers ABFRL sales and inventory performance.\n",
+            "\n",
+            "Domain notes:\n",
+            "- Fiscal calendar runs April\u2013March. \"This quarter\" means the current fiscal quarter (Q1 = Apr\u2013Jun, Q2 = Jul\u2013Sep, Q3 = Oct\u2013Dec, Q4 = Jan\u2013Mar).\n",
+            "- Brand hierarchy: Pantaloons, Allen Solly, Van Heusen, Louis Philippe, Peter England. `brand_concept` on the store dim aligns with the brand concept of EBO stores; `brand` on products is the SKU-level brand.\n",
+            "- Default the answer to **Net Sales** (post-discount, post-tax) unless the user explicitly asks for gross. Net sales lives in the `Net Sales` measure on `mv_sales`.\n",
+            "- LFL (like-for-like) growth only includes stores open in both periods. If asked for LFL, restrict to stores where `opened_date < period_start - 365 days`.\n",
+            "- Stockout risk = stock cover days < 7. When that surfaces, call it out clearly.\n",
+            "\n",
+            "Preferred sources:\n",
+            "- `{{catalog}}.{{metric_views_schema}}.mv_sales` \u2014 primary for sales KPIs and slicing by store/brand/category/segment.\n",
+            "- `{{catalog}}.{{metric_views_schema}}.mv_inventory` \u2014 primary for stock cover, sell-through, on-hand value.\n",
+            "- `{{catalog}}.{{metric_views_schema}}.mv_brand_perf` \u2014 brand-level YoY growth.\n",
+            "- Use the `MEASURE()` syntax when querying metric views.\n",
+            "\n",
+            "Always state the time window you used in the answer (e.g., \"FY25-26 to date\").\n"
+          ]
+        }
+      ],
+      "example_question_sqls": [
+        {
+          "id": "4044d875e06c4b10a4679734e67f8412",
+          "question": [
+            "Categories with stockout risk"
+          ],
+          "sql": [
+            "SELECT `Category`, `Brand`, MEASURE(`Stockout Risk Locations`) AS risk_locations\n",
+            "FROM {{catalog}}.{{metric_views_schema}}.mv_inventory\n",
+            "GROUP BY `Category`, `Brand`\n",
+            "HAVING risk_locations > 0\n",
+            "ORDER BY risk_locations DESC"
+          ]
+        },
+        {
+          "id": "7ffbd8faa063432794f36918d4a3ddd6",
+          "question": [
+            "Net sales by brand for current fiscal year"
+          ],
+          "sql": [
+            "SELECT `Brand`, MEASURE(`Net Sales`) AS net_sales\n",
+            "FROM {{catalog}}.{{metric_views_schema}}.mv_sales\n",
+            "WHERE `Fiscal Year` = 'FY25-26'\n",
+            "GROUP BY `Brand`\n",
+            "ORDER BY net_sales DESC"
+          ]
+        },
+        {
+          "id": "cc80ea6cebcb426695c4152677321a42",
+          "question": [
+            "Top 10 stores by net sales this quarter"
+          ],
+          "sql": [
+            "SELECT `Store Name`, `Region`, `Store Format`, MEASURE(`Net Sales`) AS net_sales\n",
+            "FROM {{catalog}}.{{metric_views_schema}}.mv_sales\n",
+            "WHERE `Fiscal Year` = 'FY25-26' AND `Fiscal Quarter` = 4\n",
+            "GROUP BY `Store Name`, `Region`, `Store Format`\n",
+            "ORDER BY net_sales DESC\n",
+            "LIMIT 10"
+          ]
+        },
+        {
+          "id": "db574d54934846ab8a33ff220213fcdc",
+          "question": [
+            "ASP trend for Allen Solly over last 6 weeks"
+          ],
+          "sql": [
+            "SELECT `Date`, MEASURE(`ASP`) AS asp\n",
+            "FROM {{catalog}}.{{metric_views_schema}}.mv_sales\n",
+            "WHERE `Brand` = 'Allen Solly' AND `Date` >= DATE_SUB(CURRENT_DATE, 42)\n",
+            "GROUP BY `Date`\n",
+            "ORDER BY `Date`"
+          ]
+        }
+      ]
+    }
+  }
+}
